@@ -1,0 +1,161 @@
+server:
+  port: 8080
+  tomcat:
+    threads:
+      max: 200
+      min-spare: 10
+    accept-count: 100
+    connection-timeout: 20000
+
+spring:
+  application:
+    name: 12306-ticket-system
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+
+  datasource:
+    url: jdbc:mysql://localhost:3306/db_12306?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    username: root
+    password: 123456
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      password:
+      database: 0
+      timeout: 5000ms
+      lettuce:
+        pool:
+          max-active: 50
+          max-idle: 20
+          min-idle: 5
+          max-wait: 3000ms
+
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: Asia/Shanghai
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  global-config:
+    db-config:
+      id-type: assign_id
+
+logging:
+  level:
+    root: INFO
+    com.example: DEBUG
+    com.example.infrastructure.ticket.cache: DEBUG
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{50} - %msg%n"
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics,prometheus,info,env
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+  health:
+    db:
+      enabled: true
+    redis:
+      enabled: true
+knife4j:
+  enable: true
+  setting:
+    language: zh_cn
+
+# 数据初始化配置
+data:
+  init:
+    enabled: true  # 是否启用数据初始化
+    skipIfDataExists: true  # 数据库有数据时是否跳过初始化
+    daysRange: 7  # 初始化未来多少天的车票
+    defaultSeatsPerTrain: 200  # 每个车次每种席别的默认票数
+
+# 座位分配配置
+ticket:
+  seat:
+    # 不同距离的座位比例配置
+    ratios:
+      short:  # 短途（<200km）
+        business-ratio: 0.03
+        first-class-ratio: 0.12
+        second-class-ratio: 0.85
+      medium:  # 中途（200-800km）
+        business-ratio: 0.05
+        first-class-ratio: 0.15
+        second-class-ratio: 0.80
+      long:  # 长途（>800km）
+        business-ratio: 0.08
+        first-class-ratio: 0.20
+        second-class-ratio: 0.52
+        soft-sleeper-ratio: 0.10
+        hard-sleeper-ratio: 0.10
+    
+  # 站点配额配置
+  station:
+    enabled: true  # 启用站点配额管理
+    full-route-release-days: 15  # 提前 15 天释放全程票
+    station-interval-minutes: 30  # 每 30 分钟释放一个站点
+    revenue-optimize-days: 3  # 提前 3 天开始收益优化
+    
+    # G1 次列车站点配额配置示例
+    route-quotas:
+      G1:
+        - station-code: "BHN"
+          station-name: "北京南"
+          order-index: 1
+          business-quota: 10
+          first-class-quota: 50
+          second-class-quota: 200
+          release-offset-minutes: 0
+          is-key-station: true
+        - station-code: "JNS"
+          station-name: "济南西"
+          order-index: 2
+          business-quota: 5
+          first-class-quota: 30
+          second-class-quota: 120
+          release-offset-minutes: 30
+          is-key-station: false
+        - station-code: "XHD"
+          station-name: "徐州东"
+          order-index: 3
+          business-quota: 5
+          first-class-quota: 30
+          second-class-quota: 120
+          release-offset-minutes: 60
+          is-key-station: false
+        - station-code: "NHN"
+          station-name: "南京南"
+          order-index: 4
+          business-quota: 8
+          first-class-quota: 40
+          second-class-quota: 150
+          release-offset-minutes: 90
+          is-key-station: true
+        - station-code: "SHH"
+          station-name: "上海虹桥"
+          order-index: 5
+          business-quota: 0
+          first-class-quota: 0
+          second-class-quota: 0
+          release-offset-minutes: 120
+          is-key-station: false
